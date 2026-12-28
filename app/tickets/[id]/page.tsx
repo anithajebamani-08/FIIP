@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import StatusBadge from "@/components/status-badge";
-import { tickets } from "@/lib/tickets";
+import { fetchTicket } from "@/app/api/tickets/db";
 
 export default function TicketPage({
   params,
@@ -40,7 +40,26 @@ async function TicketContent({
 }) {
   await connection();
   const { id } = await params;
-  const ticket = tickets.find((t) => t.id === Number(id));
+  const ticketId = Number(id);
+
+  if (!Number.isInteger(ticketId)) {
+    return (
+      <div className="mt-6 rounded-xl border border-blue-100 p-6">
+        <p className="text-sm text-zinc-600">Ticket not found</p>
+      </div>
+    );
+  }
+
+  let ticket;
+  try {
+    ticket = await fetchTicket(ticketId);
+  } catch {
+    return (
+      <div className="mt-6 rounded-xl border border-blue-100 p-6">
+        <p className="text-sm text-zinc-600">Could not load this ticket</p>
+      </div>
+    );
+  }
 
   if (!ticket) {
     return (

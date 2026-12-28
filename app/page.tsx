@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import Link from "next/link";
 import TicketList from "@/components/ticket-list";
-import { tickets } from "@/lib/tickets";
+import { fetchTickets } from "@/app/api/tickets/db";
 
 export default function Home() {
   return (
@@ -39,5 +39,15 @@ export default function Home() {
 
 async function TicketSection() {
   await connection();
-  return <TicketList tickets={tickets} />;
+
+  try {
+    const tickets = await fetchTickets();
+    return <TicketList tickets={tickets} />;
+  } catch {
+    return (
+      <div className="mt-8 rounded-xl border border-blue-100 px-4 py-8 text-center text-sm text-zinc-500">
+        Could not load tickets
+      </div>
+    );
+  }
 }
