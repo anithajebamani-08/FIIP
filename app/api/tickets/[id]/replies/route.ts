@@ -1,7 +1,8 @@
-import { insertReply } from "@/app/api/tickets/db";
+import { fetchTicket, insertReply } from "@/app/api/tickets/db";
 import { sendTicketAnsweredEmail } from "@/lib/email";
 
 // POST /api/tickets/101/replies -> saves the reply, then emails about it.
+// If the email fails, the reply is kept and `emailed: false` tells the staff.
 export async function POST(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
@@ -27,6 +28,20 @@ export async function POST(
     return Response.json({ error: "Please enter a reply" }, { status: 400 });
   }
 
+  // The reply can only be saved on a ticket that exists.
+  try {
+    const ticket = await fetchTicket(ticketId);
+
+    if (!ticket) {
+      return Response.json({ error: "Ticket not found" }, { status: 404 });
+    }
+  } catch {
+    return Response.json(
+      { error: "Could not save the reply" },
+      { status: 500 }
+    );
+  }
+
   // Saved first.
   let reply;
   try {
@@ -38,8 +53,8 @@ export async function POST(
     );
   }
 
-  // Then emailed. A failed email keeps the reply.
-  await sendTicketAnsweredEmail(ticketId, text);
+  // Then emailed to NOTIFY_EMAIL. A failed email keeps the reply.
+  const emailed = await sendTicketAnsweredEmail(ticketId, text);
 
-  return Response.json({ reply }, { status: 201 });
+  return Response.json({ reply, emailed }, { status: 201 });
 }
