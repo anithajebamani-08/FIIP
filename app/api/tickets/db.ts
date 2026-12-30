@@ -1,9 +1,14 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import type { NewTicketInput, Reply, Ticket } from "@/lib/tickets";
+import type {
+  NewTicketInput,
+  Reply,
+  Ticket,
+  TicketUpdate,
+  User,
+} from "@/lib/tickets";
 
-// Supabase is only ever used from the server, and only from this folder
-// (app/api/tickets). The connection details come from .env.local and are
-// never printed.
+// Supabase is only ever used from the server, never in the browser.
+// The connection details come from .env.local and are never printed.
 
 let client: SupabaseClient | null = null;
 
@@ -99,5 +104,71 @@ export async function insertReply(input: {
     return data as Reply;
   } catch (error) {
     throw logFailure("insertReply", error);
+  }
+}
+
+// The support team, for the "Assigned to" list.
+export async function fetchUsers(): Promise<User[]> {
+  try {
+    const { data, error } = await getSupabase()
+      .from("users")
+      .select("id, name, email")
+      .order("id", { ascending: true });
+
+    if (error) throw new Error(error.message);
+    return (data ?? []) as User[];
+  } catch (error) {
+    throw logFailure("fetchUsers", error);
+  }
+}
+
+export async function userExists(id: number): Promise<boolean> {
+  try {
+    const { data, error } = await getSupabase()
+      .from("users")
+      .select("id")
+      .eq("id", id)
+      .maybeSingle();
+
+    if (error) throw new Error(error.message);
+    return data !== null;
+  } catch (error) {
+    throw logFailure("userExists", error);
+  }
+}
+
+// Old replies for a ticket, oldest first.
+export async function fetchReplies(ticketId: number): Promise<Reply[]> {
+  try {
+    const { data, error } = await getSupabase()
+      .from("replies")
+      .select("id, ticket_id, body, created_at")
+      .eq("ticket_id", ticketId)
+      .order("id", { ascending: true });
+
+    if (error) throw new Error(error.message);
+    return (data ?? []) as Reply[];
+  } catch (error) {
+    throw logFailure("fetchReplies", error);
+  }
+}
+
+// Returns null when no ticket has that id.
+export async function updateTicket(
+  id: number,
+  patch: TicketUpdate
+): Promise<Ticket | null> {
+  try {
+    const { data, error } = await getSupabase()
+      .from("tickets")
+      .update(patch)
+      .eq("id", id)
+      .select(TICKET_COLUMNS)
+      .maybeSingle();
+
+    if (error) throw new Error(error.message);
+    return data as Ticket | null;
+  } catch (error) {
+    throw logFailure("updateTicket", error);
   }
 }

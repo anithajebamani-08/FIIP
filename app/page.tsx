@@ -13,12 +13,20 @@ export default function Home() {
           <h1 className="text-3xl font-semibold tracking-tight text-blue-700">
             Support Desk
           </h1>
-          <Link
-            href="/tickets/new"
-            className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
-          >
-            New Ticket
-          </Link>
+          <div className="flex items-center gap-2">
+            <Link
+              href="/settings"
+              className="rounded-lg border border-blue-200 px-4 py-2 text-sm font-medium text-blue-700 hover:bg-blue-50"
+            >
+              Settings
+            </Link>
+            <Link
+              href="/tickets/new"
+              className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+            >
+              New Ticket
+            </Link>
+          </div>
         </div>
         <p className="mt-2 text-sm text-zinc-600">
           Report problems like WiFi not working and track their progress.

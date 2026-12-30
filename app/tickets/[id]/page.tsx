@@ -1,8 +1,9 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
-import StatusBadge from "@/components/status-badge";
-import { fetchTicket } from "@/app/api/tickets/db";
+import TicketDetails from "@/components/ticket-details";
+import { fetchReplies, fetchTicket, fetchUsers } from "@/app/api/tickets/db";
+import type { Reply, Ticket, User } from "@/lib/tickets";
 
 export default function TicketPage({
   params,
@@ -50,9 +51,19 @@ async function TicketContent({
     );
   }
 
-  let ticket;
+  let ticket: Ticket | null = null;
+  let users: User[] = [];
+  let replies: Reply[] = [];
+
   try {
     ticket = await fetchTicket(ticketId);
+
+    if (ticket) {
+      [users, replies] = await Promise.all([
+        fetchUsers(),
+        fetchReplies(ticketId),
+      ]);
+    }
   } catch {
     return (
       <div className="mt-6 rounded-xl border border-blue-100 p-6">
@@ -69,18 +80,5 @@ async function TicketContent({
     );
   }
 
-  return (
-    <div className="mt-6 rounded-xl border border-blue-100 p-6">
-      <h1 className="text-3xl font-semibold tracking-tight text-blue-700">
-        {ticket.title}
-      </h1>
-      <div className="mt-4 flex items-center gap-3">
-        <StatusBadge status={ticket.status} />
-        <span className="text-sm text-zinc-700">
-          Priority: <span className="font-medium">{ticket.priority}</span>
-        </span>
-      </div>
-      <p className="mt-4 text-sm text-zinc-600">{ticket.description}</p>
-    </div>
-  );
+  return <TicketDetails ticket={ticket} users={users} replies={replies} />;
 }

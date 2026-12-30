@@ -33,15 +33,16 @@ function logFailure(what: string, error: unknown, password = ""): void {
 }
 
 // Never throws: a failed email must not lose the ticket or the reply that
-// has already been saved.
-async function sendMail(subject: string, text: string): Promise<void> {
+// has already been saved. Returns true only when the mail really went out,
+// so the page can tell the staff when it did not.
+async function sendMail(subject: string, text: string): Promise<boolean> {
   let settings: MailSettings;
 
   try {
     settings = getSettings();
   } catch (error) {
     logFailure("email", error);
-    return;
+    return false;
   }
 
   try {
@@ -56,25 +57,27 @@ async function sendMail(subject: string, text: string): Promise<void> {
       subject,
       text,
     });
+    return true;
   } catch (error) {
     logFailure(`email "${subject}"`, error, settings.password);
+    return false;
   }
 }
 
 // Sent after the ticket has been saved.
-export async function sendTicketRaisedEmail(ticket: Ticket): Promise<void> {
+export async function sendTicketRaisedEmail(ticket: Ticket): Promise<boolean> {
   const text =
     `Title: ${ticket.title}\n` +
     `Priority: ${ticket.priority}\n` +
     `\nDescription:\n${ticket.description}`;
 
-  await sendMail(`Ticket ${ticket.id} raised`, text);
+  return sendMail(`Ticket ${ticket.id} raised`, text);
 }
 
 // Sent after the reply has been saved.
 export async function sendTicketAnsweredEmail(
   ticketId: number,
   reply: string
-): Promise<void> {
-  await sendMail(`Ticket ${ticketId} answered`, reply);
+): Promise<boolean> {
+  return sendMail(`Ticket ${ticketId} answered`, reply);
 }
