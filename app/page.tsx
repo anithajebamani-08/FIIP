@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import Link from "next/link";
 import TicketList from "@/components/ticket-list";
 import { fetchTickets } from "@/app/api/tickets/db";
+import type { Ticket } from "@/lib/tickets";
 
 export default function Home() {
   return (
@@ -40,14 +41,22 @@ export default function Home() {
 async function TicketSection() {
   await connection();
 
+  // Only the fetch sits inside the try/catch. React renders the element we
+  // return afterwards, so JSX built inside the try would never be caught here.
+  let tickets: Ticket[] | null = null;
   try {
-    const tickets = await fetchTickets();
-    return <TicketList tickets={tickets} />;
+    tickets = await fetchTickets();
   } catch {
+    tickets = null;
+  }
+
+  if (tickets === null) {
     return (
       <div className="mt-8 rounded-xl border border-blue-100 px-4 py-8 text-center text-sm text-zinc-500">
         Could not load tickets
       </div>
     );
   }
+
+  return <TicketList tickets={tickets} />;
 }
